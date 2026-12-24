@@ -122,7 +122,29 @@ public abstract class BypassActivity extends Activity {
             currentLink = pendingLink;
             recoveries = 0;
         }
+        resetSessionIfEnabled();
         webView.loadUrl(siteUrl());
+    }
+
+    /**
+     * Starts every bypass run as a fresh, unique session (cookies, site data, cache) to avoid
+     * "too many requests". Toggle: browser settings, "Fresh session for bypass.city" (default on).
+     * Read straight from the shared prefs because this activity runs in its own process.
+     */
+    private void resetSessionIfEnabled() {
+        try {
+            SharedPreferences prefs = getSharedPreferences("mainconfig", Context.MODE_PRIVATE);
+            if (!prefs.getBoolean("bypassFreshSession", true)) return;
+            CookieManager cm = CookieManager.getInstance();
+            cm.removeAllCookies(null);
+            cm.flush();
+            android.webkit.WebStorage.getInstance().deleteAllData();
+            webView.clearCache(true);
+            webView.clearHistory();
+            webView.clearFormData();
+        } catch (Exception e) {
+            Log.w("Bypass", "fresh session reset failed", e);
+        }
     }
 
     private void setupWebView() {
