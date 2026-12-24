@@ -63,6 +63,7 @@ import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
+import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -3995,6 +3996,27 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
             }, maxDelay);
         }
 
+        /**
+         * Every in-app browser tab starts as a fresh, unique session: empty cache,
+         * no cookies, no web storage and no history, so sites can't link visits
+         * together (avoids "too many requests" style rate limiting).
+         */
+        public static void resetBrowserSession(WebView webView) {
+            try {
+                CookieManager cookieManager = CookieManager.getInstance();
+                cookieManager.removeAllCookies(null);
+                cookieManager.removeSessionCookies(null);
+                cookieManager.flush();
+                WebStorage.getInstance().deleteAllData();
+                webView.clearCache(true);
+                webView.clearHistory();
+                webView.clearFormData();
+                webView.clearSslPreferences();
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
+
         public void d(String s) {
             FileLog.d("[webview] #" + tag + " " + s);
         }
@@ -4003,6 +4025,9 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
             super(context);
             this.bot = bot;
             d("created new webview " + this);
+            if (!bot) {
+                resetBrowserSession(this);
+            }
 
             setOnLongClickListener(new View.OnLongClickListener() {
                 @Override
