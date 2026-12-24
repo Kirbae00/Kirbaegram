@@ -265,6 +265,7 @@ public class WebBrowserSettings extends UniversalFragment implements Notificatio
     public static final int BUTTON_ADD_IN_APP_EXCEPTION = 15;
     public static final int BUTTON_ADD_EXTERNAL_EXCEPTION = 16;
     public static final int BUTTON_BROWSER_CLOSE_BUTTON = 17;
+    public static final int BUTTON_BYPASS_FRESH_SESSION = 18;
 
     public int enableRow;
     public int clearCookiesRow;
@@ -350,6 +351,9 @@ public class WebBrowserSettings extends UniversalFragment implements Notificatio
             items.add(UItem.asButton(BUTTON_SEARCH_ENGINE, R.drawable.msg_search, LocaleController.getString(R.string.SearchEngine), SearchEngine.getCurrent().name));
             items.add(UItem.asShadow(LocaleController.getString(R.string.BrowserSettingsSearchEngineInfo)));
 
+            items.add(UItem.asCheck(BUTTON_BYPASS_FRESH_SESSION, getString(R.string.BypassFreshSession)).setChecked(SharedConfig.bypassFreshSession));
+            items.add(UItem.asShadow(getString(R.string.BypassFreshSessionInfo)));
+
             if (BuildVars.DEBUG_PRIVATE_VERSION) {
                 items.add(UItem.asCheck(12, "adaptable colors").setChecked(SharedConfig.adaptableColorInBrowser));
                 items.add(UItem.asCheck(13, "only local IV").setChecked(SharedConfig.onlyLocalInstantView));
@@ -359,7 +363,10 @@ public class WebBrowserSettings extends UniversalFragment implements Notificatio
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == 12) {
+        if (item.id == BUTTON_BYPASS_FRESH_SESSION) {
+            SharedConfig.toggleBypassFreshSession();
+            ((TextCheckCell) view).setChecked(SharedConfig.bypassFreshSession);
+        } else if (item.id == 12) {
             SharedConfig.toggleBrowserAdaptableColors();
             ((TextCheckCell) view).setChecked(SharedConfig.adaptableColorInBrowser);
         } else if (item.id == 13) {
