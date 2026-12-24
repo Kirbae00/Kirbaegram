@@ -63,7 +63,6 @@ import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
-import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -3996,55 +3995,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
             }, maxDelay);
         }
 
-        private boolean inBypassSession;
-
-        private static boolean isBypassCity(String url) {
-            try {
-                String host = Uri.parse(url).getHost();
-                return host != null && (host.equalsIgnoreCase("bypass.city") || host.toLowerCase().endsWith(".bypass.city"));
-            } catch (Exception e) {
-                return false;
-            }
-        }
-
-        /**
-         * bypass.city always gets a fresh, unique session: its cookies, web storage and the
-         * http cache are wiped, so it can't link visits together (avoids "too many requests").
-         * Other sites are left untouched. Controlled by SharedConfig.bypassFreshSession.
-         */
-        private void freshSessionForBypass(String url, boolean force) {
-            if (bot || url == null) return;
-            boolean bypass = isBypassCity(url);
-            boolean enter = bypass && (force || !inBypassSession);
-            inBypassSession = bypass;
-            if (!enter || !SharedConfig.bypassFreshSession) return;
-            try {
-                Uri uri = Uri.parse(url);
-                String host = uri.getHost();
-                CookieManager cm = CookieManager.getInstance();
-                for (String h : new String[]{host, "bypass.city", "www.bypass.city"}) {
-                    String cookies = cm.getCookie("https://" + h);
-                    if (cookies == null) continue;
-                    for (String c : cookies.split(";")) {
-                        int eq = c.indexOf('=');
-                        String name = (eq < 0 ? c : c.substring(0, eq)).trim();
-                        if (name.isEmpty()) continue;
-                        String expire = name + "=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT";
-                        cm.setCookie("https://" + h, expire);
-                        cm.setCookie("https://" + h, expire + "; Domain=" + h);
-                        cm.setCookie("https://" + h, expire + "; Domain=.bypass.city");
-                    }
-                }
-                cm.flush();
-                WebStorage.getInstance().deleteOrigin("https://" + host);
-                WebStorage.getInstance().deleteOrigin("https://bypass.city");
-                clearCache(true);
-                clearFormData();
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-        }
-
         public void d(String s) {
             FileLog.d("[webview] #" + tag + " " + s);
         }
@@ -4348,7 +4298,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, String url) {
                     if (url == null) return false;
-                    freshSessionForBypass(url, false);
                     if (url.trim().startsWith("sms:")) {
                         return false;
                     }
@@ -5316,7 +5265,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 currentSheet = null;
             }
             final String ourl = url;
-            freshSessionForBypass(url, true);
             checkCachedMetaProperties(url);
             openedByUrl = url;
 //            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -5338,7 +5286,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 currentSheet = null;
             }
             final String ourl = url;
-            freshSessionForBypass(url, true);
             checkCachedMetaProperties(url);
             openedByUrl = url;
             url = tonsite2magic(url);
@@ -5356,7 +5303,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 currentSheet = null;
             }
             final String ourl = url;
-            freshSessionForBypass(url, true);
             applyCachedMeta(meta);
             openedByUrl = url;
             url = tonsite2magic(url);
